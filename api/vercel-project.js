@@ -64,7 +64,6 @@ export default async function handler(req, res) {
         method: "POST",
         body: JSON.stringify({
           name: projectName,
-          framework: "other",
           gitRepository: { type: "github", repo: GITHUB_OWNER + "/" + repo }
         })
       }
