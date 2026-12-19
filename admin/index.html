@@ -12,6 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
 button,input,select{font:inherit}
 button{cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
 #login{max-width:420px;margin:12vh auto;padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .logo{font-size:25px;font-weight:800;letter-spacing:-1px}
 .logo span{color:var(--accent)}
@@ -43,6 +44,7 @@ th{color:var(--muted);font-size:12px}
 .formbox{max-width:550px}
 .notice{border:1px solid #66532a;background:#2b2415;color:#f4d58b;padding:14px;border-radius:10px;line-height:1.6}
 #message{color:var(--green);margin-top:12px}
+#githubTestStatus{overflow-wrap:anywhere}
 @media(max-width:850px){
 .sidebar{width:65px;padding:15px 7px}
 .sidebar .logo{font-size:0;text-align:center}
@@ -101,7 +103,7 @@ th{color:var(--muted);font-size:12px}
       <p class="muted">Your personal platform to create and manage websites, apps, AI tools and projects.</p>
       <button class="primary" onclick="showPage('projects')">Explore Projects</button>
     </div>
-    <div class="notice">Integration status: GitHub and Vercel automation are not connected yet. This dashboard currently stores project records in this browser only.</div>
+    <div class="notice">GitHub connection testing is available in Integrations. Project records are currently stored in this browser only.</div>
   </section>
 
   <section id="projects" class="section">
@@ -147,7 +149,7 @@ th{color:var(--muted);font-size:12px}
     <div class="card">
       <h2>Deployment Center</h2>
       <p class="muted">Manage production deployments from one place.</p>
-      <div class="notice">Vercel API integration is not connected. Live deployment controls will be enabled after secure backend setup.</div>
+      <div class="notice">Vercel API integration is not connected yet. Live deployment controls are not enabled.</div>
       <p class="muted">Deployment history will appear here after integration.</p>
     </div>
   </section>
@@ -155,18 +157,37 @@ th{color:var(--muted);font-size:12px}
   <section id="integrations" class="section">
     <div class="card">
       <h2>Connected Services</h2>
+
       <div class="row" style="justify-content:space-between">
-        <div><b>GitHub</b><p class="muted">Repository management</p></div><span class="tag">Not connected</span>
+        <div><b>GitHub</b><p class="muted">Repository management</p></div>
+        <span class="tag">Test available</span>
       </div>
+
       <hr style="border-color:var(--line)">
-      <div class="row" style="justify-content:space-between">
-        <div><b>Vercel</b><p class="muted">Hosting and deployments</p></div><span class="tag">Not connected</span>
-      </div>
+
+      <p class="muted">GitHub credentials are stored securely on the server.</p>
+
+      <button class="primary" id="testGithubBtn" type="button">
+        Test GitHub Connection
+      </button>
+
+      <p id="githubTestStatus" class="muted" aria-live="polite"></p>
+
       <hr style="border-color:var(--line)">
+
       <div class="row" style="justify-content:space-between">
-        <div><b>Supabase</b><p class="muted">Admin authentication</p></div><span class="tag">Configured</span>
+        <div><b>Vercel</b><p class="muted">Hosting and deployments</p></div>
+        <span class="tag">Not connected</span>
       </div>
-      <p class="muted">GitHub and Vercel credentials must be added securely on the server. Never paste private tokens into this HTML file.</p>
+
+      <hr style="border-color:var(--line)">
+
+      <div class="row" style="justify-content:space-between">
+        <div><b>Supabase</b><p class="muted">Admin authentication</p></div>
+        <span class="tag">Configured</span>
+      </div>
+
+      <p class="muted">Never paste private tokens into this HTML file.</p>
     </div>
   </section>
 
@@ -188,7 +209,7 @@ th{color:var(--muted);font-size:12px}
 <script>
 const SUPABASE_URL="https://gdrllcokgnxrycvedesl.supabase.co";
 const SUPABASE_KEY="sb_publishable_BKhaEVk7UFLlASentB_d6Q_G8nzrRd6";
-const ADMIN_EMAIL="Abhishekguptage@gmail.com".toLowerCase();
+const ADMIN_EMAIL="abhishekguptage@gmail.com";
 
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
@@ -201,6 +222,7 @@ function showPage(page){
  if(nav)nav.classList.add("active");
  $("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
 }
+
 document.querySelectorAll(".nav[data-page]").forEach(btn=>{
  btn.addEventListener("click",()=>showPage(btn.dataset.page));
 });
@@ -209,41 +231,57 @@ function getProjects(){
  try{return JSON.parse(localStorage.getItem("abhicode_projects")||"[]")}
  catch(e){return []}
 }
+
 function saveProjects(items){
  localStorage.setItem("abhicode_projects",JSON.stringify(items));
  renderProjects();
 }
+
 function renderProjects(){
  const items=getProjects();
  $("projectCount").textContent=items.length;
  $("domainCount").textContent=items.filter(x=>x.subdomain).length;
  $("projectRows").innerHTML="";
  $("domainRows").innerHTML="";
+
  if(!items.length){
   $("projectRows").innerHTML='<tr><td colspan="3" class="empty">No projects created yet.</td></tr>';
   $("domainRows").textContent="No subdomains saved yet.";
   return;
  }
+
  items.forEach(p=>{
   const tr=document.createElement("tr");
   [p.name,p.type,p.subdomain?p.subdomain+".abhicode.cv":"—"].forEach(value=>{
-   const td=document.createElement("td");td.textContent=value;tr.appendChild(td);
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
   });
   $("projectRows").appendChild(tr);
+
   if(p.subdomain){
-   const d=document.createElement("p");d.textContent=p.subdomain+".abhicode.cv";
+   const d=document.createElement("p");
+   d.textContent=p.subdomain+".abhicode.cv";
    $("domainRows").appendChild(d);
   }
  });
 }
+
 $("createProject").onclick=()=>{
  const name=$("projectName").value.trim();
  const type=$("projectType").value;
  const subdomain=$("projectSubdomain").value.trim().toLowerCase();
- if(!name){$("projectMessage").textContent="Please enter a project name.";return}
- if(subdomain&&!/^[a-z0-9-]+$/.test(subdomain)){
-  $("projectMessage").textContent="Use only lowercase letters, numbers and hyphens in subdomain.";return;
+
+ if(!name){
+  $("projectMessage").textContent="Please enter a project name.";
+  return;
  }
+
+ if(subdomain&&!/^[a-z0-9-]+$/.test(subdomain)){
+  $("projectMessage").textContent="Use only lowercase letters, numbers and hyphens in subdomain.";
+  return;
+ }
+
  const items=getProjects();
  items.push({name,type,subdomain,created:new Date().toISOString()});
  saveProjects(items);
@@ -254,16 +292,23 @@ $("createProject").onclick=()=>{
 
 async function showUser(user){
  if(!user){
-  $("login").style.display="block";$("app").style.display="none";return;
+  $("login").style.display="block";
+  $("app").style.display="none";
+  return;
  }
+
  if((user.email||"").toLowerCase()!==ADMIN_EMAIL){
   $("loginStatus").textContent="This account is not authorized.";
-  await db.auth.signOut();return;
+  await db.auth.signOut();
+  return;
  }
- $("login").style.display="none";$("app").style.display="block";
+
+ $("login").style.display="none";
+ $("app").style.display="block";
  $("adminEmail").textContent=user.email;
  renderProjects();
 }
+
 $("loginBtn").onclick=async()=>{
  $("loginStatus").textContent="Opening Google Login...";
  const {error}=await db.auth.signInWithOAuth({
@@ -272,12 +317,60 @@ $("loginBtn").onclick=async()=>{
  });
  if(error)$("loginStatus").textContent=error.message;
 };
-$("logoutBtn").onclick=async()=>{
- await db.auth.signOut();location.reload();
+
+/* Secure GitHub connection test */
+$("testGithubBtn").onclick=async()=>{
+ const button=$("testGithubBtn");
+ const status=$("githubTestStatus");
+
+ button.disabled=true;
+ status.textContent="Checking login and GitHub connection...";
+
+ try{
+  const {data,error}=await db.auth.getSession();
+  const token=data.session?.access_token;
+
+  if(error||!token){
+   status.textContent="Please sign in again, then retry.";
+   return;
+  }
+
+  const response=await fetch("/api/github-test",{
+   method:"GET",
+   headers:{
+    Authorization:"Bearer "+token
+   }
+  });
+
+  const result=await response.json().catch(()=>({}));
+
+  if(response.ok&&result.success){
+   status.textContent="Connected successfully! GitHub username: "+result.username;
+  }else{
+   status.textContent=result.message||"Connection test failed. Check server configuration.";
+  }
+
+ }catch(error){
+  status.textContent="Network error. Please try again.";
+ }finally{
+  button.disabled=false;
+ }
 };
-db.auth.onAuthStateChange((_event,session)=>showUser(session?.user));
+
+$("logoutBtn").onclick=async()=>{
+ await db.auth.signOut();
+ location.reload();
+};
+
+db.auth.onAuthStateChange((_event,session)=>{
+ showUser(session?.user);
+});
+
 db.auth.getSession().then(({data,error})=>{
- if(error){$("loginStatus").textContent=error.message;return}
+ if(error){
+  $("loginStatus").textContent=error.message;
+  return;
+ }
  showUser(data.session?.user);
 });
 </script>
