@@ -230,10 +230,22 @@ th{color:var(--muted);font-size:12px}
 
   <section id="deployments" class="section">
     <div class="card">
-      <h2>Deployment Center</h2>
-      <p class="muted">Manage production deployments from one place.</p>
-      <div class="notice">Vercel API integration is not connected yet. Live deployment controls are not enabled.</div>
-      <p class="muted">Deployment history will appear here after integration.</p>
+      <div class="row" style="justify-content:space-between">
+        <div><h2>Live Deployment Monitor</h2><p class="muted">Latest Vercel builds, production status and deployment history.</p></div>
+        <button class="secondary" id="refreshDeploymentsBtn" type="button">↻ Refresh</button>
+      </div>
+      <p id="deploymentsStatus" class="muted" aria-live="polite">Open this page to load deployment history.</p>
+      <div class="grid" id="deploymentStats">
+        <div class="card"><div class="muted">Total shown</div><div class="stat" id="deploymentTotal">—</div></div>
+        <div class="card"><div class="muted">Ready</div><div class="stat" id="deploymentReady">—</div></div>
+        <div class="card"><div class="muted">Building</div><div class="stat" id="deploymentBuilding">—</div></div>
+        <div class="card"><div class="muted">Failed</div><div class="stat" id="deploymentFailed">—</div></div>
+      </div>
+      <div class="tablewrap">
+        <table style="min-width:720px"><thead><tr><th>Website / Commit</th><th>Status</th><th>Environment</th><th>Created</th><th>Links</th></tr></thead>
+        <tbody id="deploymentRows"><tr><td colspan="5" class="empty">Deployment history will appear here.</td></tr></tbody></table>
+      </div>
+      <p class="muted">Status is fetched live from Vercel when you refresh this page. This monitor does not run background polling.</p>
     </div>
   </section>
 
@@ -307,6 +319,7 @@ function showPage(page){
  $("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
  if(page==="repositories")loadRepositories();
  if(page==="websites")loadWebsites();
+ if(page==="deployments")loadDeployments();
  if(page==="files")initFileManager();
 }
 
@@ -649,6 +662,54 @@ async function runWebsiteAction(project,action,button){
  finally{button.disabled=false;}
 }
 $("refreshWebsitesBtn").onclick=loadWebsites;
+
+/* Live Vercel deployment monitor */
+function deploymentDate(value){
+ if(!value)return "—";
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?"—":date.toLocaleString();
+}
+async function loadDeployments(){
+ const status=$("deploymentsStatus"),rows=$("deploymentRows");
+ status.textContent="Fetching latest deployments from Vercel...";
+ rows.innerHTML='<tr><td colspan="5" class="empty">Loading deployment history...</td></tr>';
+ try{
+  const {data,error}=await db.auth.getSession(),token=data.session?.access_token;
+  if(error||!token)throw new Error("Please sign in again.");
+  const response=await fetch("/api/vercel-deployments",{headers:{Authorization:"Bearer "+token}});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.success)throw new Error(result.message||"Could not load deployment history.");
+  const items=result.deployments||[];
+  const count=state=>items.filter(x=>(x.state||"").toUpperCase()===state).length;
+  $("deploymentTotal").textContent=items.length;
+  $("deploymentReady").textContent=count("READY");
+  $("deploymentBuilding").textContent=items.filter(x=>["BUILDING","QUEUED","INITIALIZING"].includes((x.state||"").toUpperCase())).length;
+  $("deploymentFailed").textContent=items.filter(x=>["ERROR","CANCELED","BLOCKED"].includes((x.state||"").toUpperCase())).length;
+  rows.replaceChildren();
+  if(!items.length){rows.innerHTML='<tr><td colspan="5" class="empty">No deployments found.</td></tr>';status.textContent="No deployments found.";return;}
+  items.forEach(item=>{
+   const tr=document.createElement("tr");
+   const details=document.createElement("td");
+   const title=document.createElement("b");title.textContent=item.name||"Vercel project";details.appendChild(title);
+   const commit=document.createElement("div");commit.className="muted";commit.style.cssText="font-size:12px;margin-top:5px";commit.textContent=(item.branch?item.branch+" · ":"")+(item.commit?item.commit.slice(0,7):"Commit unavailable");details.appendChild(commit);
+   if(item.message){const msg=document.createElement("div");msg.className="muted";msg.style.cssText="font-size:12px;margin-top:4px";msg.textContent=item.message;details.appendChild(msg);}
+   const state=document.createElement("td"),pill=document.createElement("span");pill.className="tag";pill.textContent=item.state||"UNKNOWN";
+   if(["ERROR","CANCELED","BLOCKED"].includes((item.state||"").toUpperCase())){pill.style.color="#ff9b9b";pill.style.background="#402126";}
+   state.appendChild(pill);
+   const target=document.createElement("td");target.textContent=item.target==="production"?"Production":"Preview";
+   const created=document.createElement("td");created.textContent=deploymentDate(item.created);
+   const links=document.createElement("td");
+   if(item.url){const a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit ↗";a.style.cssText="color:var(--accent);margin-right:12px";links.appendChild(a);}
+   if(item.inspectorUrl){const a=document.createElement("a");a.href=item.inspectorUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Build details ↗";a.style.color="var(--accent)";links.appendChild(a);}
+   tr.append(details,state,target,created,links);rows.appendChild(tr);
+  });
+  status.textContent="Showing "+items.length+" latest deployment(s). Last refreshed: "+new Date().toLocaleTimeString();
+ }catch(error){
+  status.textContent=error.message;
+  rows.innerHTML='<tr><td colspan="5" class="empty">Could not load deployments. Check Vercel connection and try again.</td></tr>';
+ }
+}
+$("refreshDeploymentsBtn").onclick=loadDeployments;
 
 /* Secure GitHub connection test */
 $("testGithubBtn").onclick=async()=>{
