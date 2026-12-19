@@ -73,7 +73,7 @@ th{color:var(--muted);font-size:12px}
   <div class="logo" style="padding:8px 10px 25px">Abhi<span>Code</span></div>
   <button class="nav active" data-page="overview">◈ Overview</button>
   <button class="nav" data-page="projects">▣ Projects</button>
-  <button class="nav" data-page="repositories">⌘ Repositories</button>
+  <button class="nav" data-page="repositories">⌘ Repositories</button>\n  <button class="nav" data-page="files">▤ File Manager</button>
   <button class="nav" data-page="subdomains">◎ Subdomains</button>
   <button class="nav" data-page="deployments">↗ Deployments</button>
   <button class="nav" data-page="integrations">⌘ Integrations</button>
@@ -155,6 +155,29 @@ th{color:var(--muted);font-size:12px}
         <button class="secondary" id="refreshReposBtn" type="button">Refresh</button>
       </div>
       <div id="repoList" class="muted">Open this page to load repositories.</div>
+    </div>
+  </section>
+
+  <section id="files" class="section">
+    <div class="card">
+      <h2>GitHub File Manager</h2>
+      <p class="muted">Browse folders, open code files, create new files and save changes directly to GitHub.</p>
+      <label>Choose Repository</label><select id="fileRepoSelect"><option value="">Loading repositories...</option></select>
+      <div class="row" style="margin:8px 0 14px">
+        <button class="secondary" id="fileRefreshBtn" type="button">Refresh Folder</button>
+        <button class="secondary" id="fileUpBtn" type="button">↑ Parent Folder</button>
+        <button class="secondary" id="newFileBtn" type="button">＋ New File</button>
+      </div>
+      <p id="filePathLabel" class="muted">Select a repository to browse its files.</p>
+      <div id="fileList" class="tablewrap muted">Repository files will appear here.</div>
+    </div>
+    <div class="card">
+      <h2 id="editorTitle">Code Editor</h2>
+      <label>File path</label><input id="editFilePath" placeholder="Example: index.html">
+      <label>File content</label>
+      <textarea id="fileEditor" rows="16" style="width:100%;background:#0b1322;border:1px solid var(--line);padding:12px;border-radius:9px;color:white;font:13px/1.5 monospace;resize:vertical" placeholder="Open a file or create a new one..."></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="saveFileBtn" type="button">Save to GitHub</button><span id="fileStatus" class="muted" aria-live="polite"></span></div>
+      <p class="muted">Saving creates a Git commit. Changes are permanent in the selected repository.</p>
     </div>
   </section>
 
@@ -248,7 +271,7 @@ function showPage(page){
  const nav=document.querySelector('[data-page="'+page+'"]');
  if(nav)nav.classList.add("active");
  $("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
- if(page==="repositories")loadRepositories();
+ if(page==="repositories")loadRepositories();\n if(page==="files")initFileManager();
 }
 
 document.querySelectorAll(".nav[data-page]").forEach(btn=>{
@@ -368,6 +391,9 @@ async function loadRepositories(){
  list.textContent="Loading repositories...";
  try{
   const result=await githubApi("/api/github-repos");
+  const fileSelect=$("fileRepoSelect");
+  if(fileSelect){const selected=fileSelect.value;fileSelect.innerHTML="";result.repositories.forEach(repo=>{const option=document.createElement("option");option.value=repo.name;option.textContent=repo.name;fileSelect.appendChild(option);});if(selected&&result.repositories.some(repo=>repo.name===selected))fileSelect.value=selected;}
+
   if(!result.repositories.length){list.textContent="No repositories found.";return;}
   const wrap=document.createElement("div");
   wrap.className="tablewrap";
@@ -408,6 +434,58 @@ $("createRepoBtn").onclick=async()=>{
   await loadRepositories();
  }catch(error){status.textContent=error.message;}
  finally{button.disabled=false;}
+};
+
+/* GitHub file manager */
+let fileCurrentPath="",fileCurrentSha="",fileCurrentFile="";
+async function fileApi(params,method="GET",body=null){
+ const {data,error}=await db.auth.getSession(),token=data.session?.access_token;
+ if(error||!token)throw new Error("Please sign in again.");
+ const options={method,headers:{Authorization:"Bearer "+token}};
+ if(body){options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
+ const response=await fetch("/api/github-files"+(method==="GET"?"?"+new URLSearchParams(params):""),options);
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.success)throw new Error(result.message||"GitHub file request failed.");
+ return result;
+}
+function selectedFileRepo(){return $("fileRepoSelect").value;}
+async function loadFileDirectory(path=""){
+ const repo=selectedFileRepo();if(!repo){$("fileList").textContent="Choose a repository first.";return;}
+ fileCurrentPath=path;$("filePathLabel").textContent=repo+" / "+(path||"");$("fileList").textContent="Loading files...";
+ try{
+  const result=await fileApi({repo,path});if(result.type!=="directory")return;
+  if(!result.items.length){$("fileList").textContent="This folder is empty.";return;}
+  const table=document.createElement("table");table.innerHTML="<thead><tr><th>Name</th><th>Type</th><th>Size</th></tr></thead>";
+  const body=document.createElement("tbody");
+  result.items.forEach(item=>{
+   const tr=document.createElement("tr"),name=document.createElement("td"),open=document.createElement("button");
+   open.type="button";open.className="secondary";open.style.padding="6px 9px";open.textContent=(item.type==="dir"?"📁 ":"📄 ")+item.name;
+   open.onclick=()=>item.type==="dir"?loadFileDirectory(item.path):openFile(item.path);name.appendChild(open);
+   const type=document.createElement("td");type.textContent=item.type==="dir"?"Folder":"File";
+   const size=document.createElement("td");size.textContent=item.type==="dir"?"—":String(item.size||0)+" bytes";
+   tr.append(name,type,size);body.appendChild(tr);
+  });table.appendChild(body);$("fileList").replaceChildren(table);
+ }catch(error){$("fileList").textContent=error.message;}
+}
+async function openFile(path){
+ $("fileStatus").textContent="Opening file...";
+ try{const result=await fileApi({repo:selectedFileRepo(),path});fileCurrentFile=result.path;fileCurrentSha=result.sha;$("editFilePath").value=result.path;$("fileEditor").value=result.content;$("editorTitle").textContent="Editing: "+result.name;$("fileStatus").textContent="File loaded. Edit and save when ready.";}
+ catch(error){$("fileStatus").textContent=error.message;}
+}
+function initFileManager(){loadRepositories().then(()=>{if(selectedFileRepo())loadFileDirectory("");});}
+$("fileRepoSelect").onchange=()=>{fileCurrentFile="";fileCurrentSha="";$("fileEditor").value="";$("editFilePath").value="";loadFileDirectory("");};
+$("fileRefreshBtn").onclick=()=>loadFileDirectory(fileCurrentPath);
+$("fileUpBtn").onclick=()=>{if(fileCurrentPath){const p=fileCurrentPath.split("/");p.pop();loadFileDirectory(p.join("/"));}};
+$("newFileBtn").onclick=()=>{fileCurrentFile="";fileCurrentSha="";$("editFilePath").value=fileCurrentPath?fileCurrentPath+"/":"";$("fileEditor").value="";$("editorTitle").textContent="Create New File";$("fileStatus").textContent="Enter a file path, add content, then save.";};
+$("saveFileBtn").onclick=async()=>{
+ const repo=selectedFileRepo(),path=$("editFilePath").value.trim();
+ if(!repo){$("fileStatus").textContent="Choose a repository first.";return;}
+ if(!path||path.startsWith("/")||path.split("/").some(p=>!p||p==="."||p==="..")){$("fileStatus").textContent="Enter a valid relative file path.";return;}
+ const button=$("saveFileBtn");button.disabled=true;$("fileStatus").textContent="Saving to GitHub...";
+ try{
+  const result=await fileApi({},"PUT",{repo,path,content:$("fileEditor").value,sha:fileCurrentFile===path?fileCurrentSha:"",message:(fileCurrentSha?"Update ":"Create ")+path+" via AbhiCode"});
+  fileCurrentFile=path;fileCurrentSha=result.sha||"";$("fileStatus").textContent="Saved successfully. GitHub commit created.";await loadFileDirectory(fileCurrentPath);
+ }catch(error){$("fileStatus").textContent=error.message;}finally{button.disabled=false;}
 };
 
 /* Secure GitHub connection test */
