@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>AbhiCode Control Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:#f5f7fb;font-family:Arial,sans-serif}
+header{padding:22px;border-bottom:1px solid #263244;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:900;letter-spacing:2px}
+.logo span{color:#76f7b2}
+.badge{color:#76f7b2;background:#10251c;padding:7px 12px;border-radius:20px;font-size:12px}
+main{max-width:1000px;margin:auto;padding:25px 18px}
+h1{font-size:30px;margin-bottom:5px}
+.muted{color:#9aa8bb}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:25px 0}
+.box,.project{background:#111827;border:1px solid #263244;border-radius:15px;padding:18px}
+.number{font-size:28px;font-weight:bold;color:#76f7b2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px;margin-top:18px}
+.project h3{margin:5px 0 8px}
+.project p{color:#9aa8bb;font-size:14px}
+a{color:#76f7b2;text-decoration:none}
+.link{display:inline-block;margin-top:10px;padding:10px 13px;border:1px solid #315846;border-radius:9px}
+.section{margin-top:35px}
+.note{border:1px solid #69552b;background:#241e12;color:#f5d99a;padding:15px;border-radius:12px;font-size:13px;line-height:1.6}
+footer{text-align:center;color:#8290a3;padding:35px 15px;font-size:12px}
+@media(max-width:400px){.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ABHI<span>CODE</span>.</div>
+  <span class="badge">CONTROL CENTER</span>
+</header>
+
+<main>
+  <p class="muted">YOUR PERSONAL WEB UNIVERSE</p>
+  <h1>Dashboard 🚀</h1>
+  <p class="muted">Welcome to your digital workspace.</p>
+
+  <div class="stats">
+    <div class="box">
+      <div class="muted">Main Domain</div>
+      <div class="number">01</div>
+      <small>abhicode.cv</small>
+    </div>
+    <div class="box">
+      <div class="muted">Planned Projects</div>
+      <div class="number">06</div>
+      <small>Ready for development</small>
+    </div>
+  </div>
+
+  <section class="section">
+    <h2>🌐 Your Websites</h2>
+    <div class="grid">
+      <div class="project">
+        <h3>🏠 Main Website</h3>
+        <p>AbhiCode official website.</p>
+        <a class="link" href="https://abhicode.cv">Open Website ↗</a>
+      </div>
+      <div class="project">
+        <h3>🎉 Festival Studio</h3>
+        <p>Greetings and festival experiences.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🤖 AI Lab</h3>
+        <p>AI assistants and experiments.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🛠️ Developer Tools</h3>
+        <p>Useful online utilities.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>📱 App Gallery</h3>
+        <p>Your independent web applications.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🧪 Experiment Lab</h3>
+        <p>Test your new ideas here.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>⚙️ Management</h2>
+    <div class="project">
+      <h3>GitHub Repository</h3>
+      <p>Manage your website source code.</p>
+      <a class="link" href="https://github.com/Vivekgupta420/Abhicode">Open GitHub ↗</a>
+    </div>
+    <div class="project" style="margin-top:12px">
+      <h3>Vercel Hosting</h3>
+      <p>Manage deployments and domains.</p>
+      <a class="link" href="https://vercel.com/dashboard">Open Vercel ↗</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="note">
+      🔒 Security notice: This is currently a dashboard interface, not a secured admin system. Do not put passwords or API keys in this HTML. Authentication and automatic website creation will be added through a protected backend.
+    </div>
+  </section>
+</main>
+
+<footer>ABHICODE © 2026 · BUILD ANYTHING</footer>
+</body>
+</html>
