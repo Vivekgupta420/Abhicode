@@ -73,6 +73,7 @@ th{color:var(--muted);font-size:12px}
   <div class="logo" style="padding:8px 10px 25px">Abhi<span>Code</span></div>
   <button class="nav active" data-page="overview">◈ Overview</button>
   <button class="nav" data-page="projects">▣ Projects</button>
+  <button class="nav" data-page="repositories">⌘ Repositories</button>
   <button class="nav" data-page="subdomains">◎ Subdomains</button>
   <button class="nav" data-page="deployments">↗ Deployments</button>
   <button class="nav" data-page="integrations">⌘ Integrations</button>
@@ -128,6 +129,32 @@ th{color:var(--muted);font-size:12px}
         <table><thead><tr><th>Project</th><th>Type</th><th>Subdomain</th></tr></thead>
         <tbody id="projectRows"></tbody></table>
       </div>
+    </div>
+  </section>
+
+  <section id="repositories" class="section">
+    <div class="card">
+      <h2>Create GitHub Repository</h2>
+      <div class="formbox">
+        <label>Repository Name</label>
+        <input id="repoName" placeholder="Example: my-new-project" maxlength="100">
+        <label>Description (optional)</label>
+        <input id="repoDescription" placeholder="What is this repository for?">
+        <label>Visibility</label>
+        <select id="repoPrivate">
+          <option value="false">Public</option>
+          <option value="true">Private</option>
+        </select>
+        <button class="primary" id="createRepoBtn" type="button">Create Repository</button>
+        <p id="repoStatus" class="muted" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>Your GitHub Repositories</h2>
+        <button class="secondary" id="refreshReposBtn" type="button">Refresh</button>
+      </div>
+      <div id="repoList" class="muted">Open this page to load repositories.</div>
     </div>
   </section>
 
@@ -221,6 +248,7 @@ function showPage(page){
  const nav=document.querySelector('[data-page="'+page+'"]');
  if(nav)nav.classList.add("active");
  $("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
+ if(page==="repositories")loadRepositories();
 }
 
 document.querySelectorAll(".nav[data-page]").forEach(btn=>{
@@ -316,6 +344,70 @@ $("loginBtn").onclick=async()=>{
   options:{redirectTo:"https://abhicode.cv/admin/"}
  });
  if(error)$("loginStatus").textContent=error.message;
+};
+
+/* GitHub repository manager */
+async function githubApi(path,method="GET",body=null){
+ const {data,error}=await db.auth.getSession();
+ const token=data.session?.access_token;
+ if(error||!token)throw new Error("Please sign in again.");
+ const options={method,headers:{Authorization:"Bearer "+token}};
+ if(body){
+  options.headers["Content-Type"]="application/json";
+  options.body=JSON.stringify(body);
+ }
+ const response=await fetch(path,options);
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.success)throw new Error(result.message||"GitHub request failed.");
+ return result;
+}
+
+async function loadRepositories(){
+ const list=$("repoList");
+ if(!list)return;
+ list.textContent="Loading repositories...";
+ try{
+  const result=await githubApi("/api/github-repos");
+  if(!result.repositories.length){list.textContent="No repositories found.";return;}
+  const wrap=document.createElement("div");
+  wrap.className="tablewrap";
+  const table=document.createElement("table");
+  table.innerHTML="<thead><tr><th>Repository</th><th>Visibility</th><th>Branch</th></tr></thead>";
+  const body=document.createElement("tbody");
+  result.repositories.forEach(repo=>{
+   const tr=document.createElement("tr");
+   const name=document.createElement("td");
+   const link=document.createElement("a");
+   link.href=repo.html_url;link.target="_blank";link.rel="noopener noreferrer";
+   link.textContent=repo.name;link.style.color="var(--accent)";
+   name.appendChild(link);
+   const visibility=document.createElement("td");visibility.textContent=repo.private?"Private":"Public";
+   const branch=document.createElement("td");branch.textContent=repo.default_branch||"—";
+   tr.append(name,visibility,branch);body.appendChild(tr);
+  });
+  table.appendChild(body);wrap.appendChild(table);list.replaceChildren(wrap);
+ }catch(error){list.textContent=error.message;}
+}
+
+$("refreshReposBtn").onclick=loadRepositories;
+$("createRepoBtn").onclick=async()=>{
+ const button=$("createRepoBtn");
+ const status=$("repoStatus");
+ const name=$("repoName").value.trim();
+ const description=$("repoDescription").value.trim();
+ const isPrivate=$("repoPrivate").value==="true";
+ if(!/^[A-Za-z0-9._-]{1,100}$/.test(name)){
+  status.textContent="Use 1–100 letters, numbers, dots, hyphens or underscores.";
+  return;
+ }
+ button.disabled=true;status.textContent="Creating repository...";
+ try{
+  const result=await githubApi("/api/github-repos","POST",{name,description,private:isPrivate});
+  status.textContent="Created: "+result.repository.full_name;
+  $("repoName").value="";$("repoDescription").value="";
+  await loadRepositories();
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
 };
 
 /* Secure GitHub connection test */
