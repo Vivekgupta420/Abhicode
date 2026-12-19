@@ -186,7 +186,7 @@ th{color:var(--muted);font-size:12px}
   <section id="builder" class="section">
     <div class="card">
       <h2>Website Builder</h2>
-      <p class="muted">Create a new GitHub project and publish its first web page file. Vercel deployment and custom subdomain connection will be added in the next step.</p>
+      <p class="muted">Create a GitHub repository, connect it to Vercel, and assign its abhicode.cv subdomain automatically.</p>
       <label for="builderName">Website name</label>
       <input id="builderName" placeholder="My Awesome Website">
       <label for="builderRepo">GitHub repository name</label>
@@ -248,8 +248,9 @@ th{color:var(--muted);font-size:12px}
 
       <div class="row" style="justify-content:space-between">
         <div><b>Vercel</b><p class="muted">Hosting and deployments</p></div>
-        <span class="tag">Not connected</span>
+        <span class="tag">Server integration</span>
       </div>
+      <p class="muted">Vercel API credentials are stored only in server environment variables.</p>
 
       <hr style="border-color:var(--line)">
 
@@ -407,6 +408,25 @@ async function githubApi(path,method="GET",body=null){
  return result;
 }
 
+async function vercelApi(body){
+ const {data,error}=await db.auth.getSession();
+ const token=data.session?.access_token;
+ if(error||!token)throw new Error("Please sign in again.");
+ const response=await fetch("/api/vercel-project",{
+  method:"POST",
+  headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+  body:JSON.stringify(body)
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.success){
+  const error=new Error(result.message||"Vercel setup failed.");
+  error.code=result.code||"";
+  error.stage=result.stage||"";
+  throw error;
+ }
+ return result;
+}
+
 async function loadRepositories(){
  const list=$("repoList");
  if(!list)return;
@@ -543,8 +563,24 @@ $("createWebsiteBtn").onclick=async()=>{
  try{
   const created=await githubApi("/api/github-repos","POST",{name:repo,description:description||name,private:false});
   status.textContent="Repository created. Uploading index.html...";
-  const saved=await fileApi({},"PUT",{repo,path:"index.html",content:html,message:"Create website "+name+" with AbhiCode"});
-  status.textContent="Success! "+created.repository.full_name+" created and index.html committed.";
+  await fileApi({},"PUT",{repo,path:"index.html",content:html,message:"Create website "+name+" with AbhiCode"});
+  status.textContent="GitHub ready. Connecting Vercel and assigning subdomain...";
+  try{
+   const deployed=await vercelApi({repo,description:description||name});
+   status.innerHTML="";
+   const message=document.createElement("span");
+   message.textContent="Success! "+created.repository.full_name+" created, committed and connected to Vercel. ";
+   const link=document.createElement("a");
+   link.href=deployed.url;link.target="_blank";link.rel="noopener noreferrer";
+   link.textContent=deployed.domain;link.style.color="var(--accent)";
+   status.append(message,link);
+  }catch(vercelError){
+   if(vercelError.code==="VERCEL_TOKEN_MISSING"){
+    status.textContent="GitHub ready! Add VERCEL_TOKEN to Vercel Environment Variables, then we can finish automatic deployment and subdomain setup.";
+   }else{
+    status.textContent="GitHub ready, but Vercel setup needs attention: "+vercelError.message;
+   }
+  }
   await loadRepositories();
  }catch(error){status.textContent=error.message;}
  finally{button.disabled=false;}
