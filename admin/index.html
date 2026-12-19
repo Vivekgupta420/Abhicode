@@ -619,10 +619,34 @@ async function loadWebsites(){
    const domainLabel=document.createElement("p");domainLabel.className="muted";domainLabel.textContent="Domains";card.appendChild(domainLabel);
    if(project.domains.length){project.domains.forEach(domain=>{const a=document.createElement("a");a.href="https://"+domain;a.target="_blank";a.rel="noopener noreferrer";a.textContent=domain;a.style.cssText="display:block;color:var(--accent);margin:7px 0;overflow-wrap:anywhere";card.appendChild(a);});}
    else{const noDomain=document.createElement("p");noDomain.className="muted";noDomain.textContent="No custom domain assigned";card.appendChild(noDomain);}
-   const open=document.createElement("a");open.href=project.dashboardUrl;open.target="_blank";open.rel="noopener noreferrer";open.className="secondary";open.style.cssText="display:inline-block;text-decoration:none;margin-top:12px";open.textContent="Open Vercel Project ↗";card.appendChild(open);
+   const actions=document.createElement("div");actions.className="row";actions.style.marginTop="12px";
+   const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="✏️ Edit Website";
+   edit.onclick=()=>{if(!project.repo){alert("GitHub repository link not available for this project.");return;}showPage("files");const repoName=String(project.repo).split("/").pop();const select=$("fileRepoSelect");if(select){const option=[...select.options].find(x=>x.value===repoName);if(option){select.value=repoName;fileCurrentFile="";fileCurrentSha="";loadFileDirectory("");}else{alert("Repository "+repoName+" was not found in your GitHub account.");}}};
+   const redeploy=document.createElement("button");redeploy.type="button";redeploy.className="secondary";redeploy.textContent="🚀 Redeploy";
+   redeploy.onclick=()=>runWebsiteAction(project,"redeploy",redeploy);
+   const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="🗑️ Delete";
+   remove.onclick=()=>{if(confirm('Delete Vercel project "'+project.name+'"? This cannot be undone. The GitHub repository will NOT be deleted.'))runWebsiteAction(project,"delete",remove);};
+   const open=document.createElement("a");open.href=project.dashboardUrl;open.target="_blank";open.rel="noopener noreferrer";open.className="secondary";open.style.cssText="display:inline-block;text-decoration:none";open.textContent="Open Vercel ↗";
+   actions.append(edit,redeploy,remove,open);card.appendChild(actions);
    list.appendChild(card);
   });
  }catch(error){status.textContent=error.message;}
+}
+async function runWebsiteAction(project,action,button){
+ if(action==="delete"&&button.disabled)return;
+ button.disabled=true;
+ const status=$("websitesStatus");
+ status.textContent=action==="delete"?"Deleting "+project.name+"...":"Starting redeployment for "+project.name+"...";
+ try{
+  const {data,error}=await db.auth.getSession(),token=data.session?.access_token;
+  if(error||!token)throw new Error("Please sign in again.");
+  const response=await fetch("/api/vercel-project-action",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action,projectId:project.id})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.success)throw new Error(result.message||"Action failed.");
+  status.textContent=result.message+(result.url?" "+result.url:"");
+  await loadWebsites();
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
 }
 $("refreshWebsitesBtn").onclick=loadWebsites;
 
