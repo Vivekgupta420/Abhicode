@@ -111,7 +111,8 @@ export default async function handler(req, res) {
     if (!response.ok) {
       return res.status(response.status).json({
         success: false,
-        message: result.message || "Repository creation failed"
+        message: result.message || "Repository creation failed",
+        requiredPermissions: response.headers.get("X-Accepted-GitHub-Permissions") || "Not provided by GitHub"
       });
     }
 
