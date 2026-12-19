@@ -358,7 +358,7 @@ async function githubApi(path,method="GET",body=null){
  }
  const response=await fetch(path,options);
  const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.success)throw new Error(result.message||"GitHub request failed.");
+ if(!response.ok||!result.success)throw new Error((result.message||"GitHub request failed.")+(result.requiredPermissions?" Required permissions: "+result.requiredPermissions:""));
  return result;
 }
 
