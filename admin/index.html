@@ -75,6 +75,7 @@ th{color:var(--muted);font-size:12px}
   <button class="nav" data-page="projects">▣ Projects</button>
   <button class="nav" data-page="repositories">⌘ Repositories</button>
   <button class="nav" data-page="files">▤ File Manager</button>
+  <button class="nav" data-page="builder">✦ Website Builder</button>
   <button class="nav" data-page="subdomains">◎ Subdomains</button>
   <button class="nav" data-page="deployments">↗ Deployments</button>
   <button class="nav" data-page="integrations">⌘ Integrations</button>
@@ -179,6 +180,25 @@ th{color:var(--muted);font-size:12px}
       <textarea id="fileEditor" rows="16" style="width:100%;background:#0b1322;border:1px solid var(--line);padding:12px;border-radius:9px;color:white;font:13px/1.5 monospace;resize:vertical" placeholder="Open a file or create a new one..."></textarea>
       <div class="row" style="margin-top:12px"><button class="primary" id="saveFileBtn" type="button">Save to GitHub</button><span id="fileStatus" class="muted" aria-live="polite"></span></div>
       <p class="muted">Saving creates a Git commit. Changes are permanent in the selected repository.</p>
+    </div>
+  </section>
+
+  <section id="builder" class="section">
+    <div class="card">
+      <h2>Website Builder</h2>
+      <p class="muted">Create a new GitHub project and publish its first web page file. Vercel deployment and custom subdomain connection will be added in the next step.</p>
+      <label for="builderName">Website name</label>
+      <input id="builderName" placeholder="My Awesome Website">
+      <label for="builderRepo">GitHub repository name</label>
+      <input id="builderRepo" placeholder="my-awesome-website">
+      <label for="builderDescription">Description</label>
+      <input id="builderDescription" placeholder="What is this website about?">
+      <label for="builderHtml">Website HTML (index.html)</label>
+      <textarea id="builderHtml" rows="16" style="width:100%;background:#0b1322;border:1px solid var(--line);padding:12px;border-radius:9px;color:white;font:13px/1.5 monospace;resize:vertical"></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="createWebsiteBtn" type="button">Create Website Project</button>
+        <span id="builderStatus" class="muted" aria-live="polite"></span>
+      </div>
     </div>
   </section>
 
@@ -488,6 +508,46 @@ $("saveFileBtn").onclick=async()=>{
   const result=await fileApi({},"PUT",{repo,path,content:$("fileEditor").value,sha:fileCurrentFile===path?fileCurrentSha:"",message:(fileCurrentSha?"Update ":"Create ")+path+" via AbhiCode"});
   fileCurrentFile=path;fileCurrentSha=result.sha||"";$("fileStatus").textContent="Saved successfully. GitHub commit created.";await loadFileDirectory(fileCurrentPath);
  }catch(error){$("fileStatus").textContent=error.message;}finally{button.disabled=false;}
+};
+
+/* Website Builder */
+const starterWebsiteHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My New Website</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#0b1020;color:#fff;min-height:100vh;display:grid;place-items:center;padding:24px}
+    main{text-align:center;max-width:680px}h1{font-size:clamp(2.5rem,8vw,5rem);margin:0 0 16px}p{color:#b9c4dc;font-size:1.1rem;line-height:1.7}
+    a{display:inline-block;margin-top:16px;padding:12px 20px;background:#8b9cff;color:#10162b;text-decoration:none;border-radius:10px;font-weight:bold}
+  </style>
+</head>
+<body><main><h1>Welcome!</h1><p>Your new website is ready to customize. Edit this HTML in AbhiCode Website Builder.</p><a href="https://abhicode.cv">Made with AbhiCode</a></main></body>
+</html>`;
+$("builderHtml").value=starterWebsiteHtml;
+$("builderName").addEventListener("input",()=>{
+ const slug=$("builderName").value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90);
+ $("builderRepo").value=slug;
+});
+$("createWebsiteBtn").onclick=async()=>{
+ const button=$("createWebsiteBtn"),status=$("builderStatus");
+ const name=$("builderName").value.trim();
+ const repo=$("builderRepo").value.trim();
+ const description=$("builderDescription").value.trim();
+ const html=$("builderHtml").value;
+ if(!name||!repo){status.textContent="Enter a website name and repository name.";return;}
+ if(!/^[A-Za-z0-9._-]{1,100}$/.test(repo)){status.textContent="Repository name can use letters, numbers, dots, hyphens and underscores.";return;}
+ if(!html.trim()){status.textContent="Website HTML cannot be empty.";return;}
+ button.disabled=true;status.textContent="Creating GitHub repository...";
+ try{
+  const created=await githubApi("/api/github-repos","POST",{name:repo,description:description||name,private:false});
+  status.textContent="Repository created. Uploading index.html...";
+  const saved=await fileApi({},"PUT",{repo,path:"index.html",content:html,message:"Create website "+name+" with AbhiCode"});
+  status.textContent="Success! "+created.repository.full_name+" created and index.html committed.";
+  await loadRepositories();
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
 };
 
 /* Secure GitHub connection test */
