@@ -1,105 +1,206 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080b12">
-  <title>AbhiCode — Build Beyond Limits</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #080b12;
-      color: #f5f7fb;
-      font-family: Arial, sans-serif;
-    }
-    header {
-      padding: 24px 8%;
-      border-bottom: 1px solid #253044;
-      font-size: 22px;
-      font-weight: bold;
-      letter-spacing: 3px;
-    }
-    header span { color: #76f7b2; }
-    main {
-      max-width: 1000px;
-      margin: auto;
-      padding: 90px 20px;
-      text-align: center;
-    }
-    .tag { color: #76f7b2; }
-    h1 { font-size: clamp(42px, 9vw, 80px); }
-    h1 span { color: #76f7b2; }
-    .intro { color: #9aa8bb; font-size: 18px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-top: 55px;
-      text-align: left;
-    }
-    .card {
-      padding: 25px;
-      background: #111827;
-      border: 1px solid #253044;
-      border-radius: 16px;
-    }
-    .card h2 { color: #76f7b2; }
-    .card p { color: #9aa8bb; }
-    footer {
-      padding: 30px;
-      text-align: center;
-      color: #9aa8bb;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>AbhiCode Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:#f5f7fb;font-family:Arial,sans-serif}
+header{padding:20px;border-bottom:1px solid #263244;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:900;letter-spacing:2px}
+.logo span{color:#76f7b2}
+.badge{color:#76f7b2;background:#10251c;padding:7px 12px;border-radius:20px;font-size:12px}
+main{max-width:1000px;margin:auto;padding:25px 18px}
+h1{font-size:30px;margin-bottom:5px}
+.muted{color:#9aa8bb}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:25px 0}
+.box,.project{background:#111827;border:1px solid #263244;border-radius:15px;padding:18px}
+.number{font-size:28px;font-weight:bold;color:#76f7b2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px;margin-top:18px}
+.project h3{margin:5px 0 8px}
+.project p{color:#9aa8bb;font-size:14px}
+a{color:#76f7b2;text-decoration:none}
+.link{display:inline-block;margin-top:10px;padding:10px 13px;border:1px solid #315846;border-radius:9px}
+.section{margin-top:35px}
+button{cursor:pointer}
+.btn{padding:13px 18px;border:0;border-radius:10px;background:#76f7b2;color:#08110c;font-weight:bold;font-size:15px}
+.login{max-width:440px;margin:65px auto;padding:28px 20px;text-align:center;background:#111827;border:1px solid #263244;border-radius:18px}
+.login button{width:100%;margin-top:18px}
+.message{font-size:13px;color:#f5d99a;min-height:20px}
+#dashboard[hidden],#loginPanel[hidden]{display:none}
+footer{text-align:center;color:#8290a3;padding:35px 15px;font-size:12px}
+@media(max-width:400px){.stats{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <header>ABHI<span>CODE</span>.</header>
 
-  <main>
-    <p class="tag">✦ YOUR PERSONAL WEB UNIVERSE</p>
-    <h1>Build Beyond <span>Limits.</span></h1>
-    <p class="intro">
-      One Domain. Infinite Possibilities.
-      Create, experiment and launch anything.
-    </p>
+<header>
+  <div class="logo">ABHI<span>CODE</span>.</div>
+  <span class="badge" id="status">ADMIN LOGIN</span>
+</header>
 
-    <section class="grid">
-      <div class="card">
-        <h2>🎉 Festival Studio</h2>
-        <p>Greetings, animations and festival websites.</p>
-        festival.abhicode.cv
-      </div>
-      <div class="card">
-        <h2>🤖 AI Lab</h2>
-        <p>AI tools, assistants and experiments.</p>
-        ai.abhicode.cv
-      </div>
-      <div class="card">
-        <h2>🛠️ Tools</h2>
-        <p>Useful online tools and utilities.</p>
-        tools.abhicode.cv
-      </div>
-      <div class="card">
-        <h2>🚀 Apps</h2>
-        <p>My own web applications.</p>
-        apps.abhicode.cv
-      </div>
-      <div class="card">
-        <h2>🧪 Lab</h2>
-        <p>New ideas and creative experiments.</p>
-        lab.abhicode.cv
-      </div>
-      <div class="card">
-        <h2>⚡ API</h2>
-        <p>Backend services and integrations.</p>
-        api.abhicode.cv
-      </div>
-    </section>
-  </main>
+<section class="login" id="loginPanel">
+  <div style="font-size:40px">🔐</div>
+  <h1>Admin Login</h1>
+  <p class="muted">Sign in with your authorized Google account.</p>
+  <button class="btn" id="loginButton">Continue with Google</button>
+  <p class="message" id="message"></p>
+</section>
 
-  <footer>
-    © 2026 AbhiCode · Made for curiosity ❤️
-  </footer>
+<div id="dashboard" hidden>
+<main>
+  <p class="muted">YOUR PERSONAL WEB UNIVERSE</p>
+  <h1>Dashboard 🚀</h1>
+  <p class="muted">Welcome to your digital workspace.</p>
+
+  <div class="stats">
+    <div class="box">
+      <div class="muted">Main Domain</div>
+      <div class="number">01</div>
+      <small>abhicode.cv</small>
+    </div>
+    <div class="box">
+      <div class="muted">Planned Projects</div>
+      <div class="number">06</div>
+      <small>Ready for development</small>
+    </div>
+  </div>
+
+  <section class="section">
+    <h2>🌐 Your Websites</h2>
+    <div class="grid">
+      <div class="project">
+        <h3>🏠 Main Website</h3>
+        <p>AbhiCode official website.</p>
+        <a class="link" href="https://abhicode.cv">Open Website ↗</a>
+      </div>
+      <div class="project">
+        <h3>🎉 Festival Studio</h3>
+        <p>Greetings and festival experiences.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🤖 AI Lab</h3>
+        <p>AI assistants and experiments.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🛠️ Developer Tools</h3>
+        <p>Useful online utilities.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>📱 App Gallery</h3>
+        <p>Your independent web applications.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+      <div class="project">
+        <h3>🧪 Experiment Lab</h3>
+        <p>Test your new ideas here.</p>
+        <span class="badge">Coming Soon</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>⚙️ Management</h2>
+    <div class="project">
+      <h3>GitHub Repository</h3>
+      <a class="link" href="https://github.com/Vivekgupta420/Abhicode">Open GitHub ↗</a>
+    </div>
+    <div class="project" style="margin-top:12px">
+      <h3>Vercel Hosting</h3>
+      <a class="link" href="https://vercel.com/dashboard">Open Vercel ↗</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="project">
+      <h3>🔐 Account</h3>
+      <p id="accountEmail" class="muted"></p>
+      <button class="btn" id="logoutButton">Logout</button>
+    </div>
+  </section>
+</main>
+<footer>ABHICODE © 2026 · BUILD ANYTHING</footer>
+</div>
+
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL =
+'https://gdrllcokgnxrycvedesl.supabase.co';
+
+const SUPABASE_KEY =
+'sb_publishable_BKhaEVk7UFLlASentB_d6Q_G8nzrRd6';
+
+const ADMIN_EMAIL = 'abhishekg u ptage@gmail.com'
+.replaceAll(' ', '').toLowerCase();
+
+const supabase = createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const loginPanel = document.getElementById('loginPanel');
+const dashboard = document.getElementById('dashboard');
+const message = document.getElementById('message');
+const status = document.getElementById('status');
+
+async function checkUser() {
+  const {data,error} = await supabase.auth.getUser();
+
+  if(error || !data.user) {
+    loginPanel.hidden = false;
+    dashboard.hidden = true;
+    status.textContent = 'ADMIN LOGIN';
+    return;
+  }
+
+  const email = (data.user.email || '').toLowerCase();
+
+  if(email !== ADMIN_EMAIL) {
+    await supabase.auth.signOut();
+    loginPanel.hidden = false;
+    dashboard.hidden = true;
+    message.textContent = 'Access denied: Unauthorized account.';
+    return;
+  }
+
+  loginPanel.hidden = true;
+  dashboard.hidden = false;
+  status.textContent = 'ADMIN ACTIVE';
+  document.getElementById('accountEmail').textContent = email;
+}
+
+document.getElementById('loginButton')
+.addEventListener('click',async()=>{
+  message.textContent = 'Connecting to Google...';
+
+  const {error} = await supabase.auth.signInWithOAuth({
+    provider:'google',
+    options:{
+      redirectTo:'https://abhicode.cv/admin/'
+    }
+  });
+
+  if(error) message.textContent = error.message;
+});
+
+document.getElementById('logoutButton')
+.addEventListener('click',async()=>{
+  await supabase.auth.signOut();
+  location.reload();
+});
+
+await checkUser();
+
+supabase.auth.onAuthStateChange((event)=>{
+  if(event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+    checkUser();
+  }
+});
+</script>
 </body>
 </html>
