@@ -1,115 +1,285 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b12">
-<title>AbhiCode Control Center</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AbhiCode | Admin Control Center</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+:root{--bg:#090d18;--panel:#111a2b;--panel2:#18243a;--line:#263650;--text:#f5f7ff;--muted:#91a1bb;--accent:#8b9cff;--green:#39d6a0}
 *{box-sizing:border-box}
-body{margin:0;background:#080b12;color:#f5f7fb;font-family:Arial,sans-serif}
-header{padding:22px;border-bottom:1px solid #263244;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:21px;font-weight:900;letter-spacing:2px}
-.logo span{color:#76f7b2}
-.badge{color:#76f7b2;background:#10251c;padding:7px 12px;border-radius:20px;font-size:12px}
-main{max-width:1000px;margin:auto;padding:25px 18px}
-h1{font-size:30px;margin-bottom:5px}
-.muted{color:#9aa8bb}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:25px 0}
-.box,.project{background:#111827;border:1px solid #263244;border-radius:15px;padding:18px}
-.number{font-size:28px;font-weight:bold;color:#76f7b2}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px;margin-top:18px}
-.project h3{margin:5px 0 8px}
-.project p{color:#9aa8bb;font-size:14px}
-a{color:#76f7b2;text-decoration:none}
-.link{display:inline-block;margin-top:10px;padding:10px 13px;border:1px solid #315846;border-radius:9px}
-.section{margin-top:35px}
-.note{border:1px solid #69552b;background:#241e12;color:#f5d99a;padding:15px;border-radius:12px;font-size:13px;line-height:1.6}
-footer{text-align:center;color:#8290a3;padding:35px 15px;font-size:12px}
-@media(max-width:400px){.stats{grid-template-columns:1fr}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+#login{max-width:420px;margin:12vh auto;padding:30px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.logo{font-size:25px;font-weight:800;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+.muted{color:var(--muted);line-height:1.6}
+.primary{background:var(--accent);color:#10162b;border:0;padding:12px 17px;border-radius:9px;font-weight:bold}
+.secondary{background:var(--panel2);color:white;border:1px solid var(--line);padding:10px 14px;border-radius:9px}
+input,select{width:100%;background:#0b1322;border:1px solid var(--line);padding:12px;border-radius:9px;color:white;margin:8px 0 15px}
+#app{display:none;min-height:100vh}
+.sidebar{width:235px;position:fixed;left:0;top:0;bottom:0;background:#0d1423;border-right:1px solid var(--line);padding:22px 14px}
+.nav{display:block;width:100%;text-align:left;padding:13px;margin:5px 0;border:0;border-radius:9px;background:transparent;color:var(--muted)}
+.nav.active,.nav:hover{background:var(--panel2);color:white}
+.sidebottom{position:absolute;bottom:20px;left:15px;right:15px}
+.main{margin-left:235px;padding:28px;max-width:1500px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+h1{font-size:27px;margin:0 0 8px}
+h2{font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:17px}
+.stat{font-size:29px;font-weight:bold;margin:12px 0}
+.tag{font-size:12px;color:var(--green);background:#12372f;padding:5px 8px;border-radius:20px}
+.section{display:none}
+.section.active{display:block}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:12px}
+.empty{padding:25px;color:var(--muted);text-align:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.formbox{max-width:550px}
+.notice{border:1px solid #66532a;background:#2b2415;color:#f4d58b;padding:14px;border-radius:10px;line-height:1.6}
+#message{color:var(--green);margin-top:12px}
+@media(max-width:850px){
+.sidebar{width:65px;padding:15px 7px}
+.sidebar .logo{font-size:0;text-align:center}
+.sidebar .logo:first-letter{font-size:22px}
+.nav{font-size:0;text-align:center;padding:14px 2px}
+.nav::first-letter{font-size:19px}
+.sidebottom{left:5px;right:5px}
+.main{margin-left:65px;padding:17px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.main{padding:12px}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">ABHI<span>CODE</span>.</div>
-  <span class="badge">CONTROL CENTER</span>
-</header>
 
-<main>
-  <p class="muted">YOUR PERSONAL WEB UNIVERSE</p>
-  <h1>Dashboard 🚀</h1>
-  <p class="muted">Welcome to your digital workspace.</p>
+<div id="login">
+  <div class="logo">Abhi<span>Code</span></div>
+  <h1 style="margin-top:30px">Admin Login</h1>
+  <p class="muted">Sign in to manage your personal web platform.</p>
+  <button class="primary" id="loginBtn" style="width:100%;margin-top:18px">Continue with Google</button>
+  <p id="loginStatus" class="muted"></p>
+</div>
 
-  <div class="stats">
-    <div class="box">
-      <div class="muted">Main Domain</div>
-      <div class="number">01</div>
-      <small>abhicode.cv</small>
-    </div>
-    <div class="box">
-      <div class="muted">Planned Projects</div>
-      <div class="number">06</div>
-      <small>Ready for development</small>
-    </div>
+<div id="app">
+<aside class="sidebar">
+  <div class="logo" style="padding:8px 10px 25px">Abhi<span>Code</span></div>
+  <button class="nav active" data-page="overview">◈ Overview</button>
+  <button class="nav" data-page="projects">▣ Projects</button>
+  <button class="nav" data-page="subdomains">◎ Subdomains</button>
+  <button class="nav" data-page="deployments">↗ Deployments</button>
+  <button class="nav" data-page="integrations">⌘ Integrations</button>
+  <button class="nav" data-page="settings">⚙ Settings</button>
+  <div class="sidebottom">
+    <button class="nav" id="logoutBtn">↪ Logout</button>
   </div>
+</aside>
 
-  <section class="section">
-    <h2>🌐 Your Websites</h2>
+<main class="main">
+  <header class="top">
+    <div>
+      <h1 id="pageTitle">Overview</h1>
+      <div class="muted">AbhiCode Control Center</div>
+    </div>
+    <span class="tag">ADMIN</span>
+  </header>
+
+  <section id="overview" class="section active">
     <div class="grid">
-      <div class="project">
-        <h3>🏠 Main Website</h3>
-        <p>AbhiCode official website.</p>
-        <a class="link" href="https://abhicode.cv">Open Website ↗</a>
+      <div class="card"><div class="muted">Total Projects</div><div class="stat" id="projectCount">0</div><span class="tag">Local records</span></div>
+      <div class="card"><div class="muted">Subdomains</div><div class="stat" id="domainCount">0</div><span class="tag">Local records</span></div>
+      <div class="card"><div class="muted">Deployments</div><div class="stat">0</div><span class="tag">Not connected</span></div>
+      <div class="card"><div class="muted">Platform</div><div class="stat">Ready</div><span class="tag">Dashboard</span></div>
+    </div>
+    <div class="card">
+      <h2>Welcome to AbhiCode 👋</h2>
+      <p class="muted">Your personal platform to create and manage websites, apps, AI tools and projects.</p>
+      <button class="primary" onclick="showPage('projects')">Explore Projects</button>
+    </div>
+    <div class="notice">Integration status: GitHub and Vercel automation are not connected yet. This dashboard currently stores project records in this browser only.</div>
+  </section>
+
+  <section id="projects" class="section">
+    <div class="card">
+      <h2>Create New Project</h2>
+      <div class="formbox">
+        <label>Project Name</label>
+        <input id="projectName" placeholder="Example: Festival Website">
+        <label>Project Type</label>
+        <select id="projectType">
+          <option>Website</option><option>AI Tool</option><option>Web App</option><option>Portfolio</option><option>Other</option>
+        </select>
+        <label>Subdomain (optional)</label>
+        <input id="projectSubdomain" placeholder="festival">
+        <button class="primary" id="createProject">Save Project</button>
+        <p id="projectMessage"></p>
       </div>
-      <div class="project">
-        <h3>🎉 Festival Studio</h3>
-        <p>Greetings and festival experiences.</p>
-        <span class="badge">Coming Soon</span>
-      </div>
-      <div class="project">
-        <h3>🤖 AI Lab</h3>
-        <p>AI assistants and experiments.</p>
-        <span class="badge">Coming Soon</span>
-      </div>
-      <div class="project">
-        <h3>🛠️ Developer Tools</h3>
-        <p>Useful online utilities.</p>
-        <span class="badge">Coming Soon</span>
-      </div>
-      <div class="project">
-        <h3>📱 App Gallery</h3>
-        <p>Your independent web applications.</p>
-        <span class="badge">Coming Soon</span>
-      </div>
-      <div class="project">
-        <h3>🧪 Experiment Lab</h3>
-        <p>Test your new ideas here.</p>
-        <span class="badge">Coming Soon</span>
+    </div>
+    <div class="card">
+      <h2>Your Projects</h2>
+      <div class="tablewrap">
+        <table><thead><tr><th>Project</th><th>Type</th><th>Subdomain</th></tr></thead>
+        <tbody id="projectRows"></tbody></table>
       </div>
     </div>
   </section>
 
-  <section class="section">
-    <h2>⚙️ Management</h2>
-    <div class="project">
-      <h3>GitHub Repository</h3>
-      <p>Manage your website source code.</p>
-      <a class="link" href="https://github.com/Vivekgupta420/Abhicode">Open GitHub ↗</a>
-    </div>
-    <div class="project" style="margin-top:12px">
-      <h3>Vercel Hosting</h3>
-      <p>Manage deployments and domains.</p>
-      <a class="link" href="https://vercel.com/dashboard">Open Vercel ↗</a>
+  <section id="subdomains" class="section">
+    <div class="card">
+      <h2>Subdomain Manager</h2>
+      <p class="muted">Your future project addresses will follow this format.</p>
+      <div class="card">
+        <div style="font-size:19px;font-weight:bold">festival.abhicode.cv</div>
+        <p class="muted">Example subdomain</p>
+      </div>
+      <div class="notice">Wildcard DNS and automated domain configuration still need to be set up. Saving a subdomain here does not create a live website.</div>
+      <h2>Saved Subdomains</h2>
+      <div id="domainRows" class="muted">No subdomains saved yet.</div>
     </div>
   </section>
 
-  <section class="section">
-    <div class="note">
-      🔒 Security notice: This is currently a dashboard interface, not a secured admin system. Do not put passwords or API keys in this HTML. Authentication and automatic website creation will be added through a protected backend.
+  <section id="deployments" class="section">
+    <div class="card">
+      <h2>Deployment Center</h2>
+      <p class="muted">Manage production deployments from one place.</p>
+      <div class="notice">Vercel API integration is not connected. Live deployment controls will be enabled after secure backend setup.</div>
+      <p class="muted">Deployment history will appear here after integration.</p>
+    </div>
+  </section>
+
+  <section id="integrations" class="section">
+    <div class="card">
+      <h2>Connected Services</h2>
+      <div class="row" style="justify-content:space-between">
+        <div><b>GitHub</b><p class="muted">Repository management</p></div><span class="tag">Not connected</span>
+      </div>
+      <hr style="border-color:var(--line)">
+      <div class="row" style="justify-content:space-between">
+        <div><b>Vercel</b><p class="muted">Hosting and deployments</p></div><span class="tag">Not connected</span>
+      </div>
+      <hr style="border-color:var(--line)">
+      <div class="row" style="justify-content:space-between">
+        <div><b>Supabase</b><p class="muted">Admin authentication</p></div><span class="tag">Configured</span>
+      </div>
+      <p class="muted">GitHub and Vercel credentials must be added securely on the server. Never paste private tokens into this HTML file.</p>
+    </div>
+  </section>
+
+  <section id="settings" class="section">
+    <div class="card">
+      <h2>Admin Settings</h2>
+      <p class="muted">Signed in account</p>
+      <b id="adminEmail"></b>
+      <hr style="border-color:var(--line);margin:20px 0">
+      <p class="muted">Platform URL</p>
+      <a href="https://abhicode.cv" style="color:var(--accent)">https://abhicode.cv</a>
+      <p class="muted">Admin URL</p>
+      <a href="https://abhicode.cv/admin/" style="color:var(--accent)">https://abhicode.cv/admin/</a>
     </div>
   </section>
 </main>
+</div>
 
-<footer>ABHICODE © 2026 · BUILD ANYTHING</footer>
+<script>
+const SUPABASE_URL="https://gdrllcokgnxrycvedesl.supabase.co";
+const SUPABASE_KEY="sb_publishable_BKhaEVk7UFLlASentB_d6Q_G8nzrRd6";
+const ADMIN_EMAIL="Abhishekguptage@gmail.com".toLowerCase();
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+
+function showPage(page){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".nav[data-page]").forEach(x=>x.classList.remove("active"));
+ $(page).classList.add("active");
+ const nav=document.querySelector('[data-page="'+page+'"]');
+ if(nav)nav.classList.add("active");
+ $("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
+}
+document.querySelectorAll(".nav[data-page]").forEach(btn=>{
+ btn.addEventListener("click",()=>showPage(btn.dataset.page));
+});
+
+function getProjects(){
+ try{return JSON.parse(localStorage.getItem("abhicode_projects")||"[]")}
+ catch(e){return []}
+}
+function saveProjects(items){
+ localStorage.setItem("abhicode_projects",JSON.stringify(items));
+ renderProjects();
+}
+function renderProjects(){
+ const items=getProjects();
+ $("projectCount").textContent=items.length;
+ $("domainCount").textContent=items.filter(x=>x.subdomain).length;
+ $("projectRows").innerHTML="";
+ $("domainRows").innerHTML="";
+ if(!items.length){
+  $("projectRows").innerHTML='<tr><td colspan="3" class="empty">No projects created yet.</td></tr>';
+  $("domainRows").textContent="No subdomains saved yet.";
+  return;
+ }
+ items.forEach(p=>{
+  const tr=document.createElement("tr");
+  [p.name,p.type,p.subdomain?p.subdomain+".abhicode.cv":"—"].forEach(value=>{
+   const td=document.createElement("td");td.textContent=value;tr.appendChild(td);
+  });
+  $("projectRows").appendChild(tr);
+  if(p.subdomain){
+   const d=document.createElement("p");d.textContent=p.subdomain+".abhicode.cv";
+   $("domainRows").appendChild(d);
+  }
+ });
+}
+$("createProject").onclick=()=>{
+ const name=$("projectName").value.trim();
+ const type=$("projectType").value;
+ const subdomain=$("projectSubdomain").value.trim().toLowerCase();
+ if(!name){$("projectMessage").textContent="Please enter a project name.";return}
+ if(subdomain&&!/^[a-z0-9-]+$/.test(subdomain)){
+  $("projectMessage").textContent="Use only lowercase letters, numbers and hyphens in subdomain.";return;
+ }
+ const items=getProjects();
+ items.push({name,type,subdomain,created:new Date().toISOString()});
+ saveProjects(items);
+ $("projectMessage").textContent="Project record saved in this browser.";
+ $("projectName").value="";
+ $("projectSubdomain").value="";
+};
+
+async function showUser(user){
+ if(!user){
+  $("login").style.display="block";$("app").style.display="none";return;
+ }
+ if((user.email||"").toLowerCase()!==ADMIN_EMAIL){
+  $("loginStatus").textContent="This account is not authorized.";
+  await db.auth.signOut();return;
+ }
+ $("login").style.display="none";$("app").style.display="block";
+ $("adminEmail").textContent=user.email;
+ renderProjects();
+}
+$("loginBtn").onclick=async()=>{
+ $("loginStatus").textContent="Opening Google Login...";
+ const {error}=await db.auth.signInWithOAuth({
+  provider:"google",
+  options:{redirectTo:"https://abhicode.cv/admin/"}
+ });
+ if(error)$("loginStatus").textContent=error.message;
+};
+$("logoutBtn").onclick=async()=>{
+ await db.auth.signOut();location.reload();
+};
+db.auth.onAuthStateChange((_event,session)=>showUser(session?.user));
+db.auth.getSession().then(({data,error})=>{
+ if(error){$("loginStatus").textContent=error.message;return}
+ showUser(data.session?.user);
+});
+</script>
 </body>
 </html>
